@@ -80,7 +80,14 @@ jobs:
 
       - name: Run repo-html to build chart index.html
         run: |
-          helm plugin install --verify=false https://github.com/halkeye/helm-repo-html
+          # Install from a pinned release asset instead of `helm plugin install`:
+          # the plugin's install hook queries the GitHub API unauthenticated and
+          # breaks with a blank download URL when the runner is rate-limited.
+          PLUGIN_DIR="$(helm env HELM_PLUGINS)/helm-repo-html"
+          mkdir -p "$PLUGIN_DIR"
+          curl -fsSL --retry 3 \
+            https://github.com/halkeye/helm-repo-html/releases/download/v0.2.1/helm-repo-html_Linux_x86_64.tar.gz \
+            | tar xz -C "$PLUGIN_DIR"
           helm repo-html
 
       - name: Update index.html timestamp
